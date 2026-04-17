@@ -1,8 +1,39 @@
+/**
+ * @file components/sections/contact-section.tsx
+ *
+ * "Trabajemos juntos" contact section — two-column layout:
+ *
+ * - **Left column**: headline, description, WhatsApp CTA button, and email address.
+ * - **Right column**: contact form with name / email / message fields.
+ *
+ * ## Form flow
+ * 1. User fills in the form and submits.
+ * 2. `handleSubmit` prevents default browser submission and sets `submitted = true`.
+ * 3. The form is replaced by a success message with a reset button.
+ * 4. Clicking "Enviar otro mensaje" calls `resetForm`, which clears all fields
+ *    and sets `submitted = false` to show the form again.
+ *
+ * Note: The form currently does NOT send data to a backend. To wire it up,
+ * add your API call inside `handleSubmit` before `setSubmitted(true)`.
+ *
+ * This is a Client Component because it manages form state.
+ */
+
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { Send } from "lucide-react"
 
+// ---------------------------------------------------------------------------
+// Internal sub-components
+// ---------------------------------------------------------------------------
+
+/**
+ * Custom SVG icon for the WhatsApp brand.
+ * Lucide-react does not include WhatsApp, so it's defined inline here.
+ *
+ * @param className - Optional Tailwind / CSS class forwarded to the `<svg>` element.
+ */
 function WhatsAppIcon({ className }: { className?: string }) {
   return (
     <svg
@@ -17,26 +48,82 @@ function WhatsAppIcon({ className }: { className?: string }) {
   )
 }
 
-export function ContactSection() {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    message: "",
-  })
-  const [submitted, setSubmitted] = useState(false)
+// ---------------------------------------------------------------------------
+// Main component
+// ---------------------------------------------------------------------------
 
-  const handleSubmit = (e: { preventDefault(): void }) => {
+/** Shape of the controlled form fields. */
+interface FormData {
+  name: string
+  email: string
+  message: string
+}
+
+const emptyForm: FormData = { name: "", email: "", message: "" }
+
+/**
+ * Contact section — info column + controlled contact form.
+ *
+ * Manages two pieces of state:
+ * - `formData` — current values of the three form fields.
+ * - `submitted` — whether to show the success state instead of the form.
+ */
+export function ContactSection() {
+  const [formData, setFormData] = useState<FormData>(emptyForm)
+  const [submitted, setSubmitted] = useState(false)
+  const sectionRef = useRef<HTMLElement>(null)
+  const leftRef = useRef<HTMLDivElement>(null)
+  const rightRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    let animated = false
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || animated) return
+      animated = true
+      observer.disconnect()
+
+      import("animejs").then(({ animate, createTimeline }) => {
+        const tl = createTimeline({ defaults: { ease: "easeOutCubic" } })
+
+        if (leftRef.current) {
+          tl.add(leftRef.current, { opacity: [0, 1], translateX: [-50, 0], duration: 700 })
+        }
+
+        if (rightRef.current) {
+          tl.add(rightRef.current, { opacity: [0, 1], translateX: [50, 0], duration: 700 }, "-=600")
+        }
+      })
+    }, { threshold: 0.2 })
+
+    if (sectionRef.current) observer.observe(sectionRef.current)
+    return () => observer.disconnect()
+  }, [])
+
+  /**
+   * Handles form submission.
+   * Prevents the default browser POST and flips the component into
+   * its success state. Add your API call here to actually send the data.
+   */
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    // TODO: send formData to your backend / email service here
     setSubmitted(true)
-    // Here you could add a real form submission
+  }
+
+  /** Resets the form to its initial empty state and hides the success message. */
+  const resetForm = () => {
+    setSubmitted(false)
+    setFormData(emptyForm)
   }
 
   return (
-    <section id="contacto" className="px-6 py-24 md:py-32">
+    <section id="contacto" ref={sectionRef} className="px-6 py-24 md:py-32">
       <div className="mx-auto max-w-7xl">
         <div className="grid gap-16 lg:grid-cols-2">
-          {/* Left: Info */}
-          <div>
+
+          {/* ── Left column: contact info ── */}
+          <div ref={leftRef} style={{ opacity: 0 }}>
             <p className="mb-2 text-sm font-medium uppercase tracking-widest text-accent">
               Contacto
             </p>
@@ -49,6 +136,7 @@ export function ContactSection() {
             </p>
 
             <div className="mt-10 space-y-6">
+              {/* Direct WhatsApp link */}
               <a
                 href="https://wa.me/529981497361"
                 target="_blank"
@@ -59,18 +147,18 @@ export function ContactSection() {
                 Escribir por WhatsApp
               </a>
 
+              {/* Email display */}
               <div>
                 <p className="text-sm text-muted-foreground">Email</p>
-                <p className="font-medium text-foreground">
-                  dgonzorta@gmail.com
-                </p>
+                <p className="font-medium text-foreground">dgonzorta@gmail.com</p>
               </div>
             </div>
           </div>
 
-          {/* Right: Form */}
-          <div className="rounded-2xl border border-border bg-card p-6 md:p-8">
+          {/* ── Right column: form / success state ── */}
+          <div ref={rightRef} className="rounded-2xl border border-border bg-card p-6 md:p-8" style={{ opacity: 0 }}>
             {submitted ? (
+              /* Success state */
               <div className="flex h-full flex-col items-center justify-center py-12 text-center">
                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-secondary/20">
                   <Send className="h-7 w-7 text-secondary" />
@@ -81,8 +169,17 @@ export function ContactSection() {
                 <p className="mt-2 text-sm text-muted-foreground">
                   Gracias por escribirme. Te respondere pronto.
                 </p>
+                {/* Reset button — returns to the empty form */}
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="mt-6 inline-flex items-center gap-2 rounded-full border border-border px-6 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted"
+                >
+                  Enviar otro mensaje
+                </button>
               </div>
             ) : (
+              /* Contact form */
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div>
                   <label
@@ -96,9 +193,7 @@ export function ContactSection() {
                     type="text"
                     required
                     value={formData.name}
-                    onChange={(e) =>
-                      setFormData({ ...formData, name: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="Tu nombre"
                     className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
@@ -116,9 +211,7 @@ export function ContactSection() {
                     type="email"
                     required
                     value={formData.email}
-                    onChange={(e) =>
-                      setFormData({ ...formData, email: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="tu@email.com"
                     className="w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
@@ -136,9 +229,7 @@ export function ContactSection() {
                     required
                     rows={4}
                     value={formData.message}
-                    onChange={(e) =>
-                      setFormData({ ...formData, message: e.target.value })
-                    }
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     placeholder="Cuentame sobre tu proyecto..."
                     className="w-full resize-none rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                   />
@@ -154,6 +245,7 @@ export function ContactSection() {
               </form>
             )}
           </div>
+
         </div>
       </div>
     </section>

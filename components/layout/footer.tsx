@@ -1,10 +1,31 @@
+/**
+ * @file components/layout/footer.tsx
+ *
+ * Site-wide footer rendered at the bottom of the home page.
+ *
+ * Contains:
+ * - Logo / designer name
+ * - Social media icon links (Instagram, LinkedIn, email)
+ * - Privacy policy link and copyright notice
+ *
+ * This is a Server Component (no interactivity required).
+ */
+
 import Link from "next/link"
 import { Instagram, Linkedin, Mail } from "lucide-react"
 
+/**
+ * Footer with logo, social links, and legal navigation.
+ *
+ * Social URLs and the contact email are hardcoded here since they belong
+ * to the site owner and change rarely.
+ */
 export function Footer() {
   return (
     <footer className="border-t border-border px-6 py-12">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 md:flex-row">
+
+        {/* Left: logo and tagline */}
         <div>
           <Link
             href="/"
@@ -17,6 +38,7 @@ export function Footer() {
           </p>
         </div>
 
+        {/* Center: social icon buttons */}
         <div className="flex items-center gap-4">
           <a
             href="https://www.instagram.com/david_glzoa/"
@@ -45,15 +67,15 @@ export function Footer() {
           </a>
         </div>
 
+        {/* Right: legal links and copyright */}
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <Link href="/legal" className="transition-colors hover:text-foreground">
             Aviso de privacidad
           </Link>
           <span>|</span>
-          <p>
-            {"2026 David Gonzalez"}
-          </p>
+          <p>2026 David Gonzalez</p>
         </div>
+
       </div>
     </footer>
   )
